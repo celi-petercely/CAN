@@ -40,17 +40,17 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-CAN_HandleTypeDef hcan;
+CAN_HandleTypeDef hcan;  //akses CAN
 
 /* USER CODE BEGIN PV */
-uint8_t rx_buf[8];
+uint8_t rx_buf[8];		//menyalin isi byte data payload CAN
 uint8_t PESANKU [8] = {1, 2, 3, 4, 5, 6, 7, 8};
 uint8_t PESANKOE [8] = {8, 7, 6, 5, 4, 3, 2, 1};
 
-CAN_TxHeaderTypeDef TxHeader;
+CAN_TxHeaderTypeDef TxHeader; //struct, header paket TX CAN (menyimpan ID, frametype, dan byte lenght
 uint32_t TxMailbox;
-uint32_t counter =0;
-HAL_StatusTypeDef FilterStatus;
+uint32_t counter = 0;
+HAL_StatusTypeDef FilterStatus; //menyimpan status return HAL (HAL_OK/HAL_ERROR) konfigurasi filter CAN
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -65,27 +65,27 @@ static void MX_CAN_Init(void);
 /* USER CODE BEGIN 0 */
 
 HAL_StatusTypeDef CAN_Init () {
-	HAL_StatusTypeDef Status;
-	CAN_FilterTypeDef CAN_Filter = {0};
-	CAN_Filter.FilterBank = 0;
-	CAN_Filter.FilterMode = CAN_FILTERMODE_IDMASK;
+	HAL_StatusTypeDef Status;		//menampung nialai kembalian (HAL_OK, HAL_ERROR, HAL_BUSY, HAL_TIMEOUT) dari pemanggilan HAL_CAN_ConfigFilter()
+	CAN_FilterTypeDef CAN_Filter = {0};		//mengeset field yang tidak di set manuak pada struct menjadi 0
+	CAN_Filter.FilterBank = 0;		//slot filter yang digunakan
+	CAN_Filter.FilterMode = CAN_FILTERMODE_IDMASK;		//menentukan pesan CAN yang lolos filter bank dimasukan ke penerima FIFO0 
 	CAN_Filter.FilterScale = CAN_FILTERSCALE_16BIT;
 	CAN_Filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
 	CAN_Filter.FilterActivation = CAN_FILTER_ENABLE;
-	CAN_Filter.FilterIdLow = 0x0;
+	CAN_Filter.FilterIdLow = 0x0;		
+	CAN_Filter.FilterIdHigh = 0x0;		//FilterId (High/Low) menyimpan nilai id yang dicari
 	CAN_Filter.FilterMaskIdLow = 0x0;
-	CAN_Filter.FilterIdHigh = 0x0;
-	CAN_Filter.FilterMaskIdHigh = 0x0;
+	CAN_Filter.FilterMaskIdHigh = 0x0;		//FilterMaskId (High/low) pada mode ID Mask menentukan apakah id harus sama (1) atau dibiarkan (0)
 //	CAN_Filter.SlaveStartFilterBank = 20;
-	Status = HAL_CAN_ConfigFilter(&hcan, &CAN_Filter);
+	Status = HAL_CAN_ConfigFilter(&hcan, &CAN_Filter);		//mengirim konfigurasi dari struct
 	if (Status != HAL_OK) {
 		return Status;
 	}
-	Status = HAL_CAN_Start(&hcan);
+	Status = HAL_CAN_Start(&hcan);		//mengaktifkan peripheral CAN
 	if (Status != HAL_OK) {
 		return Status;
 	}
-	Status = HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING);
+	Status = HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING);		//notify mcu melalui interrupt ketika ada pesan CAN baru yang menunggu di antrean FIFO0
 	if (Status != HAL_OK) {
 		return Status;
 	}
@@ -128,7 +128,7 @@ int main(void)
   MX_GPIO_Init();
   MX_CAN_Init();
   /* USER CODE BEGIN 2 */
-	FilterStatus = CAN_Init();
+	FilterStatus = CAN_Init();		//menjalankan fungsi CAN_Init() dan menyimpan hasilnya di FilterStatus
 
 
   /* USER CODE END 2 */
@@ -144,7 +144,7 @@ int main(void)
 //		TxHeader.RTR = CAN_RTR_DATA;
 //		TxHeader.TransmitGlobalTime = DISABLE;
 
-		if (counter >1) {
+		if (counter > 1) {		//LED menyala ketika frame CAN_RX_FIFO0 berhasil terbaca
 			HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
 		}else {
 			HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
@@ -270,7 +270,7 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
 	CAN_RxHeaderTypeDef rx_header;
-	if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_buf) == HAL_OK) {
+	if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_buf) == HAL_OK) {		//mengambil frame CAN dari CAN_RX_FIFO0
 		counter++;
 	}
 }
